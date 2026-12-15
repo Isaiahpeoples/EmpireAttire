@@ -8,7 +8,7 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'jqbsbzdzginlkacyygfs.supabase.co',
+        hostname: 'images-production-715bfb05.up.railway.app',
       },
       {
         protocol: 'https',
