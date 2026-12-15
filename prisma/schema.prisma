@@ -22,6 +22,9 @@ model Product {
   favorites Favorite[]
   reviews Review []
   cartItems CartItem[]
+
+  @@index([clerkId])
+  @@index([featured])
 }
 
 model Favorite {
@@ -31,6 +34,9 @@ model Favorite {
   productId String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([clerkId])
+  @@index([productId])
 }
 
 model Review {
@@ -44,6 +50,9 @@ model Review {
   updatedAt DateTime @updatedAt
    product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   productId String
+
+  @@index([clerkId])
+  @@index([productId])
 }
 
 model Cart {
@@ -58,6 +67,8 @@ model Cart {
   orderTotal Int @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([clerkId])
 }
 
 model CartItem {
@@ -69,6 +80,9 @@ model CartItem {
   amount  Int
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([productId])
+  @@index([cartId])
 }
 
 model Order {
@@ -82,4 +96,7 @@ model Order {
   isPaid Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([clerkId])
+  @@index([isPaid])
 }

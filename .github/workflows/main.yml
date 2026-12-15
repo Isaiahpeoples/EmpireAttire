@@ -1,4 +1,4 @@
-name: Ping Supabase to Prevent Pausing
+name: Keep Supabase Storage Awake
 
 on:
   schedule:
@@ -24,34 +24,22 @@ jobs:
       - name: Install Supabase Client
         run: npm install @supabase/supabase-js --force
 
-      # Step 4: Ping Supabase
-      - name: Ping Supabase
+      # Product images still live in Supabase Storage. This ping keeps that project from pausing.
+      - name: Ping Supabase Storage
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }} # Supabase project URL
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }} # Supabase service role key
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: |
           node -e "
           (async () => {
             try {
-              // Debugging: Log environment variables (optional)
-              console.log('Supabase URL:', process.env.SUPABASE_URL);
-              console.log('Supabase Key:', process.env.SUPABASE_KEY);
-
-              // Import Supabase client
               const { createClient } = require('@supabase/supabase-js');
               const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
-
-              // Ping Supabase by querying a table (e.g., 'songs')
-              const { data, error } = await supabase.from('Product').select('*').limit(10);
-
-              // Handle errors
+              const { data, error } = await supabase.storage.from('main-bucket').list('', { limit: 1 });
               if (error) throw error;
-
-              // Log success
-              console.log('Ping successful:', data);
+              console.log('Storage ping successful:', Array.isArray(data) ? data.length : 0);
             } catch (err) {
-              // Log and exit with error
-              console.error('Error pinging Supabase:', err.message);
+              console.error('Error pinging Supabase Storage:', err.message);
               process.exit(1);
             }
           })();
