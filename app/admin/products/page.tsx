@@ -1,7 +1,7 @@
 import EmptyList from '@/components/global/EmptyList'
-import { deleteProductAction, fetchAdminProducts } from '@/utils/actions'
+import { deleteProductAction } from '@/utils/actions'
+import { fetchAdminProducts } from '@/utils/queries'
 import Link from 'next/link'
-
 import { formatCurrency } from '@/utils/format'
 import {
   Table,
@@ -17,7 +17,14 @@ import FormContainer from '@/components/form/FormContainer'
 
 async function ItemsPage() {
   const items = await fetchAdminProducts()
-  if (items.length === 0) return <EmptyList />
+  if (items.length === 0)
+    return (
+      <EmptyList
+        heading="No products yet."
+        href="/admin/products/create"
+        actionLabel="Create a product"
+      />
+    )
   return (
     <section>
       <Table>
@@ -27,14 +34,15 @@ async function ItemsPage() {
         <TableHeader>
           <TableRow>
             <TableHead>Product Name</TableHead>
-            <TableHead>Company</TableHead>
+            <TableHead>Category</TableHead>
             <TableHead>Price</TableHead>
+            <TableHead>Stock</TableHead>
             <TableHead>Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.map((item) => {
-            const { id: productId, name, company, price } = item
+            const { id: productId, name, category, price, stock } = item
             return (
               <TableRow key={productId}>
                 <TableCell>
@@ -45,8 +53,9 @@ async function ItemsPage() {
                     {name}
                   </Link>
                 </TableCell>
-                <TableCell>{company}</TableCell>
+                <TableCell className="capitalize">{category}</TableCell>
                 <TableCell>{formatCurrency(price)}</TableCell>
+                <TableCell>{stock}</TableCell>
                 <TableCell className="flex items-center gap-x-2">
                   <Link href={`/admin/products/${productId}/edit`}>
                     <IconButton actionType="edit"></IconButton>

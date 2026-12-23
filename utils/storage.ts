@@ -3,6 +3,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3'
+import { randomUUID } from 'crypto'
 
 const client = new S3Client({
   region: process.env.S3_REGION,
@@ -22,8 +23,15 @@ function publicBaseUrl() {
   return base
 }
 
+const extensionForType = (type: string) => {
+  if (type === 'image/png') return 'png'
+  if (type === 'image/webp') return 'webp'
+  return 'jpg'
+}
+
 export const uploadImage = async (image: File) => {
-  const key = `${Date.now()}-${image.name}`
+  const extension = extensionForType(image.type)
+  const key = `${Date.now()}-${randomUUID()}.${extension}`
   const bytes = Buffer.from(await image.arrayBuffer())
 
   await client.send(
@@ -31,7 +39,7 @@ export const uploadImage = async (image: File) => {
       Bucket: process.env.S3_BUCKET,
       Key: key,
       Body: bytes,
-      ContentType: image.type || 'application/octet-stream',
+      ContentType: image.type || 'image/jpeg',
       CacheControl: 'public, max-age=31536000, immutable',
     })
   )

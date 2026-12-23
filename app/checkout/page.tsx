@@ -1,7 +1,7 @@
 'use client'
 import axios from 'axios'
 import { useSearchParams } from 'next/navigation'
-import React, { useCallback } from 'react'
+import React, { Suspense, useCallback } from 'react'
 import { loadStripe } from '@stripe/stripe-js'
 import {
   EmbeddedCheckoutProvider,
@@ -12,29 +12,50 @@ const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY as string
 )
 
-export default function CheckoutPage() {
-  const searchParams = useSearchParams()
+const isTestCheckout =
+  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.startsWith('pk_test')
 
+function CheckoutForm() {
+  const searchParams = useSearchParams()
   const orderId = searchParams.get('orderId')
-  const cartId = searchParams.get('cartId')
 
   const fetchClientSecret = useCallback(async () => {
-    // Create a Checkout Session
     const response = await axios.post('/api/payment', {
-      orderId: orderId,
-      cartId: cartId,
+      orderId,
     })
     return response.data.clientSecret
-  }, [])
+  }, [orderId])
 
-  const options = { fetchClientSecret }
+  if (!orderId) {
+    return <p>Missing order. Return to your cart and try again.</p>
+  }
 
   return (
-    <div id="checkout">
-      <EmbeddedCheckoutProvider stripe={stripePromise} options={options}>
+    <div id="checkout" className="space-y-6">
+      {isTestCheckout ? (
+        <div className="rounded-md border bg-muted/50 p-4 text-sm">
+          <p className="font-medium">Demo checkout</p>
+          <p className="mt-2 text-muted-foreground">
+            This store uses Stripe test mode. If the saved demo card is not
+            already filled in, use card number 4242 4242 4242 4242, any future
+            expiry, any CVC, and any ZIP code.
+          </p>
+        </div>
+      ) : null}
+      <EmbeddedCheckoutProvider
+        stripe={stripePromise}
+        options={{ fetchClientSecret }}
+      >
         <EmbeddedCheckout />
       </EmbeddedCheckoutProvider>
     </div>
   )
 }
 
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={<p>Loading checkout...</p>}>
+      <CheckoutForm />
+    </Suspense>
+  )
+}

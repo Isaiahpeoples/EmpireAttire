@@ -13,6 +13,7 @@ import UserIcon from './UserIcon'
 import SignOutLink from './SignOutLink'
 import { SignInButton, SignUpButton, SignedIn, SignedOut } from '@clerk/nextjs'
 import { auth } from '@clerk/nextjs/server'
+import DemoLoginButton from '../auth/DemoLoginButton'
 
 function LinksDropdown() {
   const { userId } = auth()
@@ -20,7 +21,11 @@ function LinksDropdown() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="flex gap-4 max-w-[100px]">
+        <Button
+          variant="outline"
+          className="flex gap-4 max-w-[100px]"
+          aria-label="Open menu"
+        >
           <LuAlignLeft className="w-6 h-6" />
           <UserIcon />
         </Button>
@@ -38,6 +43,10 @@ function LinksDropdown() {
               <button className="w-full text-left">Register</button>
             </SignUpButton>
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <div className="px-2 py-1.5">
+            <DemoLoginButton className="w-full" size="sm" />
+          </div>
         </SignedOut>
         <SignedIn>
           {links.map((link) => {

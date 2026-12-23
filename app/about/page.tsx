@@ -1,3 +1,9 @@
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'About',
+}
+
 function AboutPage() {
   return (
     <section>
@@ -19,15 +25,13 @@ function AboutPage() {
         casual comfort with high-end elegance. We strive to make every piece of
         clothing feel like a statement, combining superior craftsmanship with
         bold, innovative designs. Our pieces are crafted to help you express
-        your personality, whether you’re dressing for the boardroom or the
+        your personality, whether you are dressing for the boardroom or the
         weekend.
         <br />
         <br />
-        From streetwear to sophisticated evening wear, Empire Attire boasts an
-        expansive collection designed to cater to every need and occasion. Our
-        diverse styles are made to fit seamlessly into any wardrobe, empowering
-        you to conquer the day with confidence and flair. Join the empire and
-        elevate your fashion game today.
+        From streetwear to sophisticated evening wear, Empire Attire offers a
+        collection designed for every occasion. Join the empire and elevate your
+        fashion game today.
       </p>
     </section>
   )

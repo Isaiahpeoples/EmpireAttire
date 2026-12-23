@@ -14,12 +14,14 @@ type ReviewCardProps = {
 }
 
 function ReviewCard({ reviewInfo, children }: ReviewCardProps) {
+  const imageSrc = reviewInfo.image || '/images/hero1.jpeg'
+
   return (
     <Card className="relative">
       <CardHeader>
         <div className="flex items-center">
           <Image
-            src={reviewInfo.image}
+            src={imageSrc}
             alt={reviewInfo.name}
             width={48}
             height={48}

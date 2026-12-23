@@ -1,8 +1,8 @@
 import {
-  fetchAdminProductDetails,
   updateProductAction,
   updateProductImageAction,
 } from '@/utils/actions'
+import { fetchAdminProductDetails } from '@/utils/queries'
 import FormContainer from '@/components/form/FormContainer'
 import FormInput from '@/components/form/FormInput'
 import PriceInput from '@/components/form/PriceInput'
@@ -10,11 +10,14 @@ import TextAreaInput from '@/components/form/TextAreaInput'
 import { SubmitButton } from '@/components/form/Buttons'
 import CheckboxInput from '@/components/form/CheckboxInput'
 import ImageInputContainer from '@/components/form/ImageInputContainer'
+import SelectInput from '@/components/form/SelectInput'
+import { PRODUCT_CATEGORIES } from '@/utils/constants'
 
 async function EditProductPage({ params }: { params: { id: string } }) {
   const { id } = params
   const product = await fetchAdminProductDetails(id)
-  const { name, company, description, featured, price } = product
+  const { name, company, description, featured, price, category, stock, sizes } =
+    product
   return (
     <section>
       <h1 className="text-2xl font-semibold mb-8 capitalize">update product</h1>
@@ -44,6 +47,24 @@ async function EditProductPage({ params }: { params: { id: string } }) {
               defaultValue={company}
             />
             <PriceInput defaultValue={price} />
+            <FormInput
+              type="number"
+              name="stock"
+              label="stock"
+              defaultValue={String(stock)}
+            />
+            <SelectInput
+              name="category"
+              label="category"
+              defaultValue={category}
+              options={[...PRODUCT_CATEGORIES]}
+            />
+            <FormInput
+              type="text"
+              name="sizes"
+              label="sizes"
+              defaultValue={sizes.join(', ')}
+            />
           </div>
           <TextAreaInput
             name="description"

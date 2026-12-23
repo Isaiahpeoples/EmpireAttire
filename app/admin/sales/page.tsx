@@ -7,20 +7,30 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-
-import { fetchAdminOrders } from '@/utils/actions'
+import { fetchAdminOrders, fetchAdminSalesSummary } from '@/utils/queries'
 import { formatCurrency, formatDate } from '@/utils/format'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+
 async function SalesPage() {
-  const orders = await fetchAdminOrders()
+  const [orders, summary] = await Promise.all([
+    fetchAdminOrders(),
+    fetchAdminSalesSummary(),
+  ])
 
   return (
-    <div>
+    <div className="space-y-8">
+      <div className="grid gap-4 md:grid-cols-4">
+        <SummaryCard title="Revenue" value={formatCurrency(summary.revenue)} />
+        <SummaryCard title="Orders" value={String(summary.orders)} />
+        <SummaryCard title="Items sold" value={String(summary.itemsSold)} />
+        <SummaryCard title="Products" value={String(summary.products)} />
+      </div>
       <Table>
         <TableCaption>Total orders : {orders.length}</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead>Email</TableHead>
-            <TableHead>Products</TableHead>
+            <TableHead>Items</TableHead>
             <TableHead>Order Total</TableHead>
             <TableHead>Tax</TableHead>
             <TableHead>Shipping</TableHead>
@@ -29,20 +39,19 @@ async function SalesPage() {
         </TableHeader>
         <TableBody>
           {orders.map((order) => {
-            const {
-              id,
-              products,
-              orderTotal,
-              tax,
-              shipping,
-              createdAt,
-              email,
-            } = order
+            const { products, orderTotal, tax, shipping, createdAt, email } =
+              order
 
             return (
               <TableRow key={order.id}>
                 <TableCell>{email}</TableCell>
-                <TableCell>{products}</TableCell>
+                <TableCell>
+                  {order.orderItems.length > 0
+                    ? order.orderItems
+                        .map((item) => `${item.name} (${item.size}) x${item.amount}`)
+                        .join(', ')
+                    : products}
+                </TableCell>
                 <TableCell>{formatCurrency(orderTotal)}</TableCell>
                 <TableCell>{formatCurrency(tax)}</TableCell>
                 <TableCell>{formatCurrency(shipping)}</TableCell>
@@ -55,4 +64,20 @@ async function SalesPage() {
     </div>
   )
 }
+
+function SummaryCard({ title, value }: { title: string; value: string }) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-2xl font-semibold">{value}</p>
+      </CardContent>
+    </Card>
+  )
+}
+
 export default SalesPage

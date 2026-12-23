@@ -1,9 +1,16 @@
+import type { Metadata } from 'next'
 import CartItemsList from '@/components/cart/CartItemsList'
 import CartTotals from '@/components/cart/CartTotals'
 import SectionTitle from '@/components/global/SectionTitle'
-import { fetchOrCreateCart, updateCart } from '@/utils/actions'
+import EmptyList from '@/components/global/EmptyList'
+import { fetchOrCreateCart, updateCart } from '@/utils/cart'
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
+
+export const metadata: Metadata = {
+  title: 'Cart',
+}
+
 async function CartPage() {
   const { userId } = auth()
   if (!userId) redirect('/')
@@ -11,7 +18,13 @@ async function CartPage() {
   const { cartItems, currentCart } = await updateCart(previousCart)
 
   if (cartItems.length === 0) {
-    return <SectionTitle text="Empty cart" />
+    return (
+      <EmptyList
+        heading="Your cart is empty."
+        href="/products"
+        actionLabel="Continue shopping"
+      />
+    )
   }
   return (
     <>

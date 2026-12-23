@@ -1,81 +1,37 @@
-'use server';
+'use server'
 
-import db from '@/utils/db';
-import { currentUser, auth } from '@clerk/nextjs/server';
-import { redirect } from 'next/navigation';
+import db from '@/utils/db'
+import { redirect } from 'next/navigation'
 import {
+  cartAmountSchema,
   imageSchema,
-  productSchema,
+  parseProductSchema,
   reviewSchema,
   validateWithZodSchema,
-} from './schemas';
+} from './schemas'
 import { deleteImage, uploadImage } from './storage'
 import { revalidatePath } from 'next/cache'
-import { Cart } from '@prisma/client'
+import { getAdminUser, getAuthUser, renderError } from '@/utils/auth'
+import { fetchOrCreateCart, updateCart } from '@/utils/cart'
+import { MAX_CART_QUANTITY } from '@/utils/constants'
 
-const getAuthUser = async () => {
-  const user = await currentUser()
-  if (!user) redirect('/')
-  return user
-}
-
-const getAdminUser = async () => {
-  const user = await getAuthUser()
-  if (user.id !== process.env.ADMIN_USER_ID) redirect('/')
-  return user
-}
-
-const renderError = (error: unknown): { message: string } => {
-  console.log(error)
-  return {
-    message: error instanceof Error ? error.message : 'An error occurred',
-  }
-}
-
-export const fetchFeaturedProducts = async () => {
-  const products = await db.product.findMany({
-    where: {
-      featured: true,
-    },
+const parseProductForm = (formData: FormData) => {
+  const rawData = Object.fromEntries(formData)
+  return parseProductSchema({
+    ...rawData,
+    featured:
+      formData.get('featured') === 'on' || formData.get('featured') === 'true',
   })
-  return products
-}
-
-export const fetchAllProducts = ({ search = '' }: { search: string }) => {
-  return db.product.findMany({
-    where: {
-      OR: [
-        { name: { contains: search, mode: 'insensitive' } },
-        { company: { contains: search, mode: 'insensitive' } },
-      ],
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
-  })
-}
-
-export const fetchSingleProduct = async (productId: string) => {
-  const product = await db.product.findUnique({
-    where: {
-      id: productId,
-    },
-  })
-  if (!product) {
-    redirect('/products')
-  }
-  return product
 }
 
 export const createProductAction = async (
-  prevState: any,
+  prevState: unknown,
   formData: FormData
 ): Promise<{ message: string }> => {
-  const user = await getAuthUser()
+  const user = await getAdminUser()
   try {
-    const rawData = Object.fromEntries(formData)
     const file = formData.get('image') as File
-    const validatedFields = validateWithZodSchema(productSchema, rawData)
+    const validatedFields = parseProductForm(formData)
     const validatedFile = validateWithZodSchema(imageSchema, { image: file })
     const fullPath = await uploadImage(validatedFile.image)
 
@@ -92,16 +48,6 @@ export const createProductAction = async (
   redirect('/admin/products')
 }
 
-export const fetchAdminProducts = async () => {
-  await getAdminUser()
-  const products = await db.product.findMany({
-    orderBy: {
-      createdAt: 'desc',
-    },
-  })
-  return products
-}
-
 export const deleteProductAction = async (prevState: { productId: string }) => {
   const { productId } = prevState
   await getAdminUser()
@@ -113,40 +59,31 @@ export const deleteProductAction = async (prevState: { productId: string }) => {
     })
     await deleteImage(product.image)
     revalidatePath('/admin/products')
-    return { message: 'product removed' }
+    revalidatePath('/products')
+    return { message: 'Product removed' }
   } catch (error) {
     return renderError(error)
   }
 }
 
-export const fetchAdminProductDetails = async (productId: string) => {
-  await getAdminUser()
-  const product = await db.product.findUnique({
-    where: {
-      id: productId,
-    },
-  })
-  if (!product) redirect('/admin/products')
-  return product
-}
-
-export const updateProductAction = async (prevState: any, formData: FormData) => {
+export const updateProductAction = async (
+  prevState: unknown,
+  formData: FormData
+) => {
   await getAdminUser()
   try {
     const productId = formData.get('id') as string
-    const rawData = Object.fromEntries(formData)
-
-    const validatedFields = validateWithZodSchema(productSchema, rawData)
+    const validatedFields = parseProductForm(formData)
 
     await db.product.update({
       where: {
         id: productId,
       },
-      data: {
-        ...validatedFields,
-      },
+      data: validatedFields,
     })
     revalidatePath(`/admin/products/${productId}/edit`)
+    revalidatePath(`/products/${productId}`)
+    revalidatePath('/products')
     return { message: 'Product updated successfully' }
   } catch (error) {
     return renderError(error)
@@ -154,10 +91,10 @@ export const updateProductAction = async (prevState: any, formData: FormData) =>
 }
 
 export const updateProductImageAction = async (
-  prevState: any,
+  prevState: unknown,
   formData: FormData
 ) => {
-  await getAuthUser()
+  await getAdminUser()
   try {
     const image = formData.get('image') as File
     const productId = formData.get('id') as string
@@ -175,24 +112,11 @@ export const updateProductImageAction = async (
       },
     })
     revalidatePath(`/admin/products/${productId}/edit`)
-    return { message: 'Product Image updated successfully' }
+    revalidatePath(`/products/${productId}`)
+    return { message: 'Product image updated successfully' }
   } catch (error) {
     return renderError(error)
   }
-}
-
-export const fetchFavoriteId = async ({ productId }: { productId: string }) => {
-  const user = await getAuthUser()
-  const favorite = await db.favorite.findFirst({
-    where: {
-      productId,
-      clerkId: user.id,
-    },
-    select: {
-      id: true,
-    },
-  })
-  return favorite?.id || null
 }
 
 export const toggleFavoriteAction = async (prevState: {
@@ -204,9 +128,10 @@ export const toggleFavoriteAction = async (prevState: {
   const { productId, favoriteId, pathname } = prevState
   try {
     if (favoriteId) {
-      await db.favorite.delete({
+      await db.favorite.deleteMany({
         where: {
           id: favoriteId,
+          clerkId: user.id,
         },
       })
     } else {
@@ -218,39 +143,31 @@ export const toggleFavoriteAction = async (prevState: {
       })
     }
     revalidatePath(pathname)
-    return { message: favoriteId ? 'Removed from Faves' : 'Added to Faves' }
+    return { message: favoriteId ? 'Removed from favorites' : 'Added to favorites' }
   } catch (error) {
     return renderError(error)
   }
 }
 
-export const fetchUserFavorites = async () => {
-  const user = await getAuthUser()
-  const favorites = await db.favorite.findMany({
-    where: {
-      clerkId: user.id,
-    },
-    include: {
-      product: true,
-    },
-  })
-  return favorites
-}
-
 export const createReviewAction = async (
-  prevState: any,
+  prevState: unknown,
   formData: FormData
 ) => {
   const user = await getAuthUser()
   try {
     const rawData = Object.fromEntries(formData)
-
     const validatedFields = validateWithZodSchema(reviewSchema, rawData)
+    const authorName =
+      [user.firstName, user.lastName].filter(Boolean).join(' ') ||
+      user.username ||
+      'Empire customer'
 
     await db.review.create({
       data: {
         ...validatedFields,
         clerkId: user.id,
+        authorName,
+        authorImageUrl: user.imageUrl,
       },
     })
     revalidatePath(`/products/${validatedFields.productId}`)
@@ -258,61 +175,6 @@ export const createReviewAction = async (
   } catch (error) {
     return renderError(error)
   }
-}
-
-export const fetchProductReviews = async (productId: string) => {
-  const reviews = await db.review.findMany({
-    where: {
-      productId,
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
-  })
-  return reviews
-}
-
-export const fetchProductRating = async (productId: string) => {
-  const result = await db.review.groupBy({
-    by: ['productId'],
-    _avg: {
-      rating: true,
-    },
-    _count: {
-      rating: true,
-    },
-    where: {
-      productId,
-    },
-  })
-
-  // empty array if no reviews
-  return {
-    rating: result[0]?._avg.rating?.toFixed(1) ?? 0,
-    count: result[0]?._count.rating ?? 0,
-  }
-}
-
-
-export const fetchProductReviewsByUser = async () => {
-  const user = await getAuthUser()
-  const reviews = await db.review.findMany({
-    where: {
-      clerkId: user.id,
-    },
-    select: {
-      id: true,
-      rating: true,
-      comment: true,
-      product: {
-        select: {
-          image: true,
-          name: true,
-        },
-      },
-    },
-  })
-  return reviews
 }
 
 export const deleteReviewAction = async (prevState: { reviewId: string }) => {
@@ -334,29 +196,6 @@ export const deleteReviewAction = async (prevState: { reviewId: string }) => {
   }
 }
 
-export const findExistingReview = async (userId: string, productId: string) => {
-  return db.review.findFirst({
-    where: {
-      clerkId: userId,
-      productId,
-    },
-  })
-}
-
-export const fetchCartItems = async () => {
-  const { userId } = auth()
-
-  const cart = await db.cart.findFirst({
-    where: {
-      clerkId: userId ?? '',
-    },
-    select: {
-      numItemsInCart: true,
-    },
-  })
-  return cart?.numItemsInCart || 0
-}
-
 const fetchProduct = async (productId: string) => {
   const product = await db.product.findUnique({
     where: {
@@ -369,124 +208,80 @@ const fetchProduct = async (productId: string) => {
   }
   return product
 }
-const includeProductClause = {
-  cartItems: {
-    include: {
-      product: true,
-    },
-  },
-}
-
-export const fetchOrCreateCart = async ({
-  userId,
-  errorOnFailure = false,
-}: {
-  userId: string
-  errorOnFailure?: boolean
-}) => {
-  let cart = await db.cart.findFirst({
-    where: {
-      clerkId: userId,
-    },
-    include: includeProductClause,
-  })
-
-  if (!cart && errorOnFailure) {
-    throw new Error('Cart not found')
-  }
-
-  if (!cart) {
-    cart = await db.cart.create({
-      data: {
-        clerkId: userId,
-      },
-      include: includeProductClause,
-    })
-  }
-
-  return cart
-}
 
 const updateOrCreateCartItem = async ({
   productId,
   cartId,
   amount,
+  size,
+  stock,
 }: {
   productId: string
   cartId: string
   amount: number
+  size: string
+  stock: number
 }) => {
-  let cartItem = await db.cartItem.findFirst({
+  const cartItem = await db.cartItem.findUnique({
     where: {
-      productId,
-      cartId,
+      cartId_productId_size: {
+        cartId,
+        productId,
+        size,
+      },
     },
   })
 
+  const nextAmount = (cartItem?.amount || 0) + amount
+  if (nextAmount > stock) {
+    throw new Error('Not enough stock for that quantity')
+  }
+  if (nextAmount > MAX_CART_QUANTITY) {
+    throw new Error(`You can add up to ${MAX_CART_QUANTITY} of this item`)
+  }
+
   if (cartItem) {
-    cartItem = await db.cartItem.update({
+    await db.cartItem.update({
       where: {
         id: cartItem.id,
       },
       data: {
-        amount: cartItem.amount + amount,
+        amount: nextAmount,
       },
     })
   } else {
-    cartItem = await db.cartItem.create({
-      data: { amount, productId, cartId },
+    await db.cartItem.create({
+      data: { amount, productId, cartId, size },
     })
   }
 }
 
-export const updateCart = async (cart: Cart) => {
-  const cartItems = await db.cartItem.findMany({
-    where: {
-      cartId: cart.id,
-    },
-    include: {
-      product: true, // Include the related product
-    },
-    orderBy: {
-      createdAt: 'asc',
-    },
-  })
-
-  let numItemsInCart = 0
-  let cartTotal = 0
-
-  for (const item of cartItems) {
-    numItemsInCart += item.amount
-    cartTotal += item.amount * item.product.price
-  }
-  const tax = cart.taxRate * cartTotal
-  const shipping = cartTotal ? cart.shipping : 0
-  const orderTotal = cartTotal + tax + shipping
-
-  const currentCart = await db.cart.update({
-    where: {
-      id: cart.id,
-    },
-
-    data: {
-      numItemsInCart,
-      cartTotal,
-      tax,
-      orderTotal,
-    },
-    include: includeProductClause,
-  })
-  return { currentCart, cartItems }
-}
-
-export const addToCartAction = async (prevState: any, formData: FormData) => {
+export const addToCartAction = async (prevState: unknown, formData: FormData) => {
   const user = await getAuthUser()
   try {
     const productId = formData.get('productId') as string
-    const amount = Number(formData.get('amount'))
-    await fetchProduct(productId)
+    const amount = validateWithZodSchema(
+      cartAmountSchema,
+      formData.get('amount')
+    )
+    const size = String(formData.get('size') || 'One Size')
+    const product = await fetchProduct(productId)
+
+    if (product.stock < 1) {
+      throw new Error('This product is out of stock')
+    }
+    if (product.sizes.length > 0 && !product.sizes.includes(size)) {
+      throw new Error('Please choose a valid size')
+    }
+
     const cart = await fetchOrCreateCart({ userId: user.id })
-    await updateOrCreateCartItem({ productId, cartId: cart.id, amount })
+    await updateOrCreateCartItem({
+      productId,
+      cartId: cart.id,
+      amount,
+      size,
+      stock: product.stock,
+    })
     await updateCart(cart)
   } catch (error) {
     return renderError(error)
@@ -495,30 +290,30 @@ export const addToCartAction = async (prevState: any, formData: FormData) => {
 }
 
 export const removeCartItemAction = async (
-  prevState: any,
+  prevState: unknown,
   formData: FormData
 ) => {
-  const user = await getAuthUser();
+  const user = await getAuthUser()
   try {
-    const cartItemId = formData.get('id') as string;
+    const cartItemId = formData.get('id') as string
     const cart = await fetchOrCreateCart({
       userId: user.id,
       errorOnFailure: true,
-    });
+    })
     await db.cartItem.delete({
       where: {
         id: cartItemId,
         cartId: cart.id,
       },
-    });
+    })
 
-    await updateCart(cart);
-    revalidatePath('/cart');
-    return { message: 'Item removed from cart' };
+    await updateCart(cart)
+    revalidatePath('/cart')
+    return { message: 'Item removed from cart' }
   } catch (error) {
-    return renderError(error);
+    return renderError(error)
   }
-};
+}
 
 export const updateCartItemAction = async ({
   amount,
@@ -530,37 +325,67 @@ export const updateCartItemAction = async ({
   const user = await getAuthUser()
 
   try {
+    const validatedAmount = validateWithZodSchema(cartAmountSchema, amount)
     const cart = await fetchOrCreateCart({
       userId: user.id,
       errorOnFailure: true,
     })
+    const cartItem = await db.cartItem.findFirst({
+      where: {
+        id: cartItemId,
+        cartId: cart.id,
+      },
+      include: {
+        product: true,
+      },
+    })
+    if (!cartItem) {
+      throw new Error('Cart item not found')
+    }
+    if (validatedAmount > cartItem.product.stock) {
+      throw new Error('Not enough stock for that quantity')
+    }
+
     await db.cartItem.update({
       where: {
         id: cartItemId,
         cartId: cart.id,
       },
       data: {
-        amount,
+        amount: validatedAmount,
       },
     })
     await updateCart(cart)
     revalidatePath('/cart')
-    return { message: 'cart updated' }
+    return { message: 'Cart updated' }
   } catch (error) {
     return renderError(error)
   }
 }
 
-export const createOrderAction = async (prevState: any, formData: FormData) => {
+export const createOrderAction = async (
+  prevState: unknown,
+  formData: FormData
+) => {
   const user = await getAuthUser()
   let orderId: null | string = null
-  let cartId: null | string = null
   try {
     const cart = await fetchOrCreateCart({
       userId: user.id,
       errorOnFailure: true,
     })
-    cartId = cart.id
+    const { currentCart, cartItems } = await updateCart(cart)
+
+    if (cartItems.length === 0) {
+      throw new Error('Your cart is empty')
+    }
+
+    for (const item of cartItems) {
+      if (item.amount > item.product.stock) {
+        throw new Error(`${item.product.name} does not have enough stock`)
+      }
+    }
+
     await db.order.deleteMany({
       where: {
         clerkId: user.id,
@@ -571,44 +396,27 @@ export const createOrderAction = async (prevState: any, formData: FormData) => {
     const order = await db.order.create({
       data: {
         clerkId: user.id,
-        products: cart.numItemsInCart,
-        orderTotal: cart.orderTotal,
-        tax: cart.tax,
-        shipping: cart.shipping,
+        products: currentCart.numItemsInCart,
+        orderTotal: currentCart.orderTotal,
+        tax: currentCart.tax,
+        shipping: currentCart.shipping,
         email: user.emailAddresses[0].emailAddress,
+        orderItems: {
+          create: cartItems.map((item) => ({
+            productId: item.productId,
+            name: item.product.name,
+            company: item.product.company,
+            image: item.product.image,
+            price: item.product.price,
+            amount: item.amount,
+            size: item.size,
+          })),
+        },
       },
     })
     orderId = order.id
   } catch (error) {
     return renderError(error)
   }
-  redirect(`/checkout?orderId=${orderId}&cartId=${cartId}`)
-}
-
-export const fetchUserOrders = async () => {
-  const user = await getAuthUser()
-  const orders = await db.order.findMany({
-    where: {
-      clerkId: user.id,
-      isPaid: true,
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
-  })
-  return orders
-}
-
-export const fetchAdminOrders = async () => {
-  const user = await getAdminUser()
-
-  const orders = await db.order.findMany({
-    where: {
-      isPaid: true,
-    },
-    orderBy: {
-      createdAt: 'desc',
-    },
-  })
-  return orders
+  redirect(`/checkout?orderId=${orderId}`)
 }

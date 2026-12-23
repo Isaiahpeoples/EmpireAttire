@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { SignInButton } from '@clerk/nextjs'
 import { FaRegHeart, FaHeart } from 'react-icons/fa'
-import { LuTrash2, LuSquare } from 'react-icons/lu'
+import { LuTrash2, LuSquarePen } from 'react-icons/lu'
 
 type btnSize = 'default' | 'lg' | 'sm'
 
@@ -50,7 +50,7 @@ export const IconButton = ({ actionType }: { actionType: actionType }) => {
   const renderIcon = () => {
     switch (actionType) {
       case 'edit':
-        return <LuSquare />
+        return <LuSquarePen />
       case 'delete':
         return <LuTrash2 />
       default:
@@ -65,6 +65,7 @@ export const IconButton = ({ actionType }: { actionType: actionType }) => {
       size="icon"
       variant="link"
       className="p-2 cursor-pointer"
+      aria-label={actionType === 'edit' ? 'Edit product' : 'Delete'}
     >
       {pending ? <ReloadIcon className=" animate-spin" /> : renderIcon()}
     </Button>
@@ -79,7 +80,7 @@ export const CardSignInButton = () => {
         size="icon"
         variant="outline"
         className="p-2 cursor-pointer"
-        asChild
+        aria-label="Sign in to save favorites"
       >
         <FaRegHeart />
       </Button>
@@ -95,6 +96,7 @@ export const CardSubmitButton = ({ isFavorite }: { isFavorite: boolean }) => {
       size="icon"
       variant="outline"
       className=" p-2 cursor-pointer"
+      aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
     >
       {pending ? (
         <ReloadIcon className=" animate-spin" />
@@ -111,7 +113,7 @@ export const ProductSignInButton = () => {
   return (
     <SignInButton mode="modal">
       <Button type="button" size="default" className="mt-8">
-        Please Sign In
+        Sign in to add to cart
       </Button>
     </SignInButton>
   )

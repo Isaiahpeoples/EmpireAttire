@@ -1,7 +1,3 @@
-'use client'
-
-import { Checkbox } from '@/components/ui/checkbox'
-
 type CheckboxInputProps = {
   name: string
   label: string
@@ -15,10 +11,16 @@ export default function CheckboxInput({
 }: CheckboxInputProps) {
   return (
     <div className="flex items-center space-x-2">
-      <Checkbox id={name} name={name} defaultChecked={defaultChecked} />
+      <input
+        id={name}
+        name={name}
+        type="checkbox"
+        defaultChecked={defaultChecked}
+        className="h-4 w-4 accent-primary"
+      />
       <label
         htmlFor={name}
-        className="text-sm leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 capitalize"
+        className="text-sm leading-none capitalize"
       >
         {label}
       </label>

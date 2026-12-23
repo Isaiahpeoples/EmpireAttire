@@ -12,22 +12,28 @@ import hero2 from '@/public/images/hero2.jpg'
 import hero3 from '@/public/images/hero3.jpeg'
 import hero4 from '@/public/images/hero4.jpg'
 
-const carouselImages = [hero1, hero2, hero3, hero4]
+const carouselImages = [
+  { src: hero1, alt: 'Empire Attire lookbook image one' },
+  { src: hero2, alt: 'Empire Attire lookbook image two' },
+  { src: hero3, alt: 'Empire Attire lookbook image three' },
+  { src: hero4, alt: 'Empire Attire lookbook image four' },
+]
 
 function HeroCarousel() {
   return (
-    <div className="hidden lg:block">
+    <div>
       <Carousel>
         <CarouselContent>
-          {carouselImages.map((image, index) => {
+          {carouselImages.map((image) => {
             return (
-              <CarouselItem key={index}>
+              <CarouselItem key={image.alt}>
                 <Card>
                   <CardContent className="p-2">
                     <Image
-                      src={image}
-                      alt="hero"
-                      className="w-full h-[24rem] rounded-md object-cover"
+                      src={image.src}
+                      alt={image.alt}
+                      className="w-full h-[18rem] md:h-[24rem] rounded-md object-cover"
+                      priority
                     />
                   </CardContent>
                 </Card>

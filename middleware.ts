@@ -1,12 +1,21 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 
-const isPublicRoute = createRouteMatcher(['/', '/products(.*)', '/about'])
+const isPublicRoute = createRouteMatcher([
+  '/',
+  '/products(.*)',
+  '/about',
+  '/shipping',
+  '/returns',
+  '/privacy',
+  '/api/confirm',
+  '/api/demo-login',
+  '/api/product-image',
+  '/api/webhooks/stripe(.*)',
+])
 const isAdminRoute = createRouteMatcher(['/admin(.*)'])
 
 export default clerkMiddleware(async (auth, req) => {
-  // console.log(auth().userId);
-
   const isAdminUser = auth().userId === process.env.ADMIN_USER_ID
 
   if (isAdminRoute(req) && !isAdminUser) {

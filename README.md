@@ -1,117 +1,93 @@
-<p align="center">
-  <img src="https://online-project-images.s3.us-east-2.amazonaws.com/empireattire/Empire+Attire.svg" height="55%" width="55%" alt="Empire Attire Logo"/>
-</p>
+# Empire Attire
 
-<div align="center" id="toc">
-  <ul style="list-style: none">
-	<summary>
-  	<h1>👑 Empire Attire</h1>
-	</summary>
-  </ul>
-</div>
+Empire Attire is a full-stack clothing storefront built with Next.js 14, TypeScript, Prisma, Clerk, and Stripe. Shoppers can browse the catalog, save favorites, leave reviews, and check out. An admin dashboard covers products, stock, and paid orders.
 
-<div align="center">
+Live demo: [https://empire-attire.vercel.app/](https://empire-attire.vercel.app/)
 
-[![Version](https://img.shields.io/badge/version-10.0.0-yellow.svg)](https://github.com/Isaiahpeoples/EmpireAttire)
-[![Built With](https://img.shields.io/badge/Built_with-Next.js_14-yellow)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-18-yellow)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/Language-TypeScript-yellow)](https://www.typescriptlang.org/)
-[![ORM](https://img.shields.io/badge/ORM-Prisma-yellow)](https://www.prisma.io/)
-[![Auth](https://img.shields.io/badge/Auth-Clerk-yellow)](https://clerk.dev/)
-[![Payments](https://img.shields.io/badge/Payments-Stripe-yellow)](https://stripe.com/)
+## Features
 
-[![Deploy](https://img.shields.io/badge/Deploy-Vercel-brightgreen)](https://vercel.com/)
-[![Live](https://img.shields.io/badge/Live-Demo-brightgreen)](https://empire-attire.vercel.app/)
+- Product catalog with search, category filters, and sorting
+- Product pages with sizes, stock, reviews, and favorites
+- Persistent cart with tax and shipping
+- One-click demo shopper login
+- Stripe embedded checkout with test-mode demo card prefill
+- Order history with purchased items
+- Admin tools for products, images, stock, and sales
+- Dark mode and responsive layout
 
-</div>
-<br/>
+## Tech stack
 
-## 🛍️ Project Overview
+- Next.js 14 App Router
+- React 18 and TypeScript
+- Tailwind CSS and shadcn/ui
+- Prisma with PostgreSQL
+- Clerk authentication
+- Stripe payments
+- S3-compatible image storage
 
-**Empire Attire** is a refined, full-stack e-commerce storefront crafted for a premium shopping experience. Built with **Next.js 14**, **React 18**, and **TypeScript**, the platform supports full product management, secure checkout via **Stripe**, and real-time order tracking. With **Prisma** for database management and **Clerk** for secure authentication, the site is highly performant and scalable via **Vercel** deployment.
+## Setup
 
-<br/>
+1. Clone the repository and install dependencies:
 
-## 🚀 Technologies Used
-
-| Technology   	| Description                                                          	|
-|------------------|--------------------------------------------------------------------------|
-| **Next.js 14**   | ⚡ Framework for server-rendered React apps with API support.         	|
-| **React 18** 	| ⚛️ UI library for component-based interfaces.                         	|
-| **TypeScript**   | 🧠 Adds static typing to JavaScript for reliability and scalability.  	|
-| **Prisma**   	| 🗄️ ORM for streamlined database interaction.                         	|
-| **Clerk**    	| 🔐 User authentication and session management.                       	|
-| **Stripe**   	| 💳 Secure, embedded checkout experience.                             	|
-| **Vercel**   	| ☁️ Cloud platform for frontend hosting and serverless functions.     	|
-
-<br/>
-
-## 📸 Project Screenshot
-
-![Empire Attire Preview](https://online-project-images.s3.us-east-2.amazonaws.com/empireattire/Empire+Attire-1.png)
-
-*A polished e-commerce storefront featuring admin dashboard, product cards, and secure checkout.*
-
-<br/>
-
-## 📑 Key Features
-
-- 🛒 **Product Management** – Add, update, and delete product listings.  
-- 💳 **Cart & Checkout** – Stripe-powered secure payment processing.  
-- 📦 **Order Tracking** – Real-time order history and status page.  
-- 🧑‍💼 **Admin Dashboard** – Backend management for orders and inventory.  
-- 📱 **Responsive Design** – Optimized for all screen sizes and devices.
-
-<br/>
-
-## 🔧 Installation & Setup 🔧
-
-1. **Clone the repository**:
 ```bash
 git clone https://github.com/Isaiahpeoples/EmpireAttire.git
-cd nextjs-store
-```
-
-2. **Install dependencies**:
-```bash
+cd EmpireAttire
 npm install
 ```
 
-3. **Environment variables: Configure the .env file with the following keys**:
+2. Copy `.env.example` to `.env` and fill in the values.
+
+3. Push the Prisma schema and seed the catalog:
+
 ```bash
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_stripe_public_key
-STRIPE_SECRET_KEY=your_stripe_secret_key
-DATABASE_URL=your_database_url
+npx prisma db push
+npx prisma db seed
 ```
 
-4. **Start the development server**:
+4. Start the app:
+
 ```bash
 npm run dev
 ```
 
-<br/>
+The store runs at [http://localhost:3000](http://localhost:3000).
 
-## 📂 Project Structure 📂
+## Image server
 
-- **/app: Main application folder with routes and layout**
+Product uploads are stored in S3-compatible storage. If the bucket is private, run the image proxy in `image-server`:
 
-- **/components: Reusable UI components and widgets**
+```bash
+cd image-server
+npm install
+npm start
+```
 
-- **/utils: Utility functions for formatting, database, and API helpers**
+Set `IMAGE_PUBLIC_BASE_URL` to the public image host, including the `/images` path when using the proxy.
 
-- **/prisma: Database schema and migrations**
+## Stripe webhooks
 
-- **/public: Static assets and images**
+For local webhook testing:
 
-<br/>
+```bash
+stripe listen --forward-to localhost:3000/api/webhooks/stripe
+```
 
-## 🌐 Live Demo
+Add the printed webhook secret to `STRIPE_WEBHOOK_SECRET`. Checkout also confirms payment on the return URL, so orders still complete if a webhook is delayed.
 
-Check out the live version:  
-👉 [Empire Attire Live Demo](https://empire-attire.vercel.app/)
+## Demo login
 
-<br/>
+Set `DEMO_USER_ID` to a Clerk user that visitors can enter with **Continue as demo**. The app creates a short-lived Clerk sign-in token, so shoppers do not type a password.
 
-### ⭐️ Support ⭐️
-If you found this project helpful or inspiring, consider giving it a ⭐️ Star!
-It helps improve visibility and encourages continued development. **Thanks for visiting Empire Attire!** 👑
+In Stripe test mode, that demo shopper is attached to a saved test card. Checkout can prefill the card and billing details. If the fields are empty, use `4242 4242 4242 4242`, any future expiry, any CVC, and any ZIP code.
+
+## Admin access
+
+Set `ADMIN_USER_ID` to the Clerk user id that should manage products and sales. Admin routes live under `/admin/sales` and `/admin/products`.
+
+## Project structure
+
+- `/app` — routes, layouts, and API handlers
+- `/components` — storefront, cart, and admin UI
+- `/utils` — queries, server actions, cart, payments, and storage
+- `/prisma` — schema and seed data
+- `/image-server` — optional image proxy

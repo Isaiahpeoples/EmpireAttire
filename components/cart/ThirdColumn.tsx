@@ -7,14 +7,22 @@ import { SubmitButton } from '../form/Buttons'
 import { removeCartItemAction, updateCartItemAction } from '@/utils/actions'
 import { useToast } from '../ui/use-toast'
 
-function ThirdColumn({ quantity, id }: { quantity: number; id: string }) {
+function ThirdColumn({
+  quantity,
+  id,
+  max,
+}: {
+  quantity: number
+  id: string
+  max: number
+}) {
   const [amount, setAmount] = useState(quantity)
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
-  
+
   const handleAmountChange = async (value: number) => {
     setIsLoading(true)
-    toast({ description: 'Calculating...' })
+    toast({ description: 'Updating cart...' })
     const result = await updateCartItemAction({
       amount: value,
       cartItemId: id,
@@ -31,6 +39,7 @@ function ThirdColumn({ quantity, id }: { quantity: number; id: string }) {
         setAmount={handleAmountChange}
         mode={Mode.CartItem}
         isLoading={isLoading}
+        max={max}
       />
       <FormContainer action={removeCartItemAction}>
         <input type="hidden" name="id" value={id} />
