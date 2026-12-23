@@ -6,10 +6,9 @@ import { useState, useEffect } from 'react'
 
 function NavSearch() {
   const searchParams = useSearchParams()
+  const searchQuery = searchParams.get('search')
   const { replace } = useRouter()
-  const [search, setSearch] = useState(
-    searchParams.get('search')?.toString() || ''
-  )
+  const [search, setSearch] = useState(searchQuery?.toString() || '')
   const handleSearch = useDebouncedCallback((value: string) => {
     const params = new URLSearchParams(searchParams)
     if (value) {
@@ -21,10 +20,10 @@ function NavSearch() {
   }, 300)
 
   useEffect(() => {
-    if (!searchParams.get('search')) {
+    if (!searchQuery) {
       setSearch('')
     }
-  }, [searchParams.get('search')])
+  }, [searchQuery])
   return (
     <Input
       type="search"

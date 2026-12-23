@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises'
 import path from 'path'
 import { type NextRequest } from 'next/server'
-import sharp from 'sharp'
+import sharp, { type OverlayOptions } from 'sharp'
 
 const OUTPUT_SIZE = 800
 const EDGE_STRIP = 12
@@ -231,7 +231,7 @@ const padToSquare = async (input: Buffer) => {
   const padRight = OUTPUT_SIZE - width - padLeft
   const padTop = Math.floor((OUTPUT_SIZE - height) / 2)
   const padBottom = OUTPUT_SIZE - height - padTop
-  const overlays: sharp.OverlayOptions[] = []
+  const overlays: OverlayOptions[] = []
 
   if (padTop > 0) {
     overlays.push({
