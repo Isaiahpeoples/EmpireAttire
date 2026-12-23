@@ -94,7 +94,7 @@ export const POST = async (req: NextRequest) => {
       metadata: { orderId: order.id, cartId: cart.id, clerkId: userId },
       line_items,
       mode: 'payment',
-      return_url: `${getWebsiteUrl()}/api/confirm?session_id={CHECKOUT_SESSION_ID}`,
+      return_url: `${getWebsiteUrl(req.nextUrl.origin)}/api/confirm?session_id={CHECKOUT_SESSION_ID}`,
       ...customerOptions,
     })
 

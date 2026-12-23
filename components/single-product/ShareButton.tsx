@@ -19,7 +19,12 @@ import {
 } from 'react-share'
 
 function ShareButton({ productId, name }: { productId: string; name: string }) {
-  const url = process.env.NEXT_PUBLIC_WEBSITE_URL
+  const rawUrl = process.env.NEXT_PUBLIC_WEBSITE_URL?.replace(/\/$/, '')
+  const url = rawUrl
+    ? rawUrl.startsWith('http')
+      ? rawUrl
+      : `https://${rawUrl}`
+    : ''
   const shareLink = `${url}/products/${productId}`
 
   return (
