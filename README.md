@@ -42,7 +42,7 @@
 
 ## 📸 Project Screenshot
 
-![Empire Attire Preview](https://online-project-images.s3.us-east-2.amazonaws.com/empireattire/Empire+Attire-1.png)
+![Empire Attire Preview](https://online-project-images.s3.us-east-2.amazonaws.com/empireattire/empire-attire.png)
 
 *A polished e-commerce storefront featuring an admin dashboard, product cards, and secure checkout.*
 
